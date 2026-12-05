@@ -100,5 +100,61 @@ class HistoryTests(unittest.TestCase):
             self.assertEqual(request.call_count, 1)
 
 
+class DesktopTests(unittest.TestCase):
+    def test_negative_monitor_coordinates(self):
+        self.assertEqual(bitcoin.clamp_position(-1500, -200, 270, 130,
+                         (-1920, -1080, 0, 0)), (-1500, -200))
+
+    def test_clamp_to_available_monitor(self):
+        self.assertEqual(bitcoin.clamp_position(-1500, 900, 270, 130,
+                         (0, 0, 1920, 1000)), (0, 870))
+
+    def test_native_move_routing(self):
+        from unittest.mock import Mock
+        widget = Mock()
+        bitcoin.BitcoinWidget.place_window(widget, -1200, 200, False)
+        widget.desktop.place.assert_called_once_with(-1200, 200, False)
+
+    def test_author_urls(self):
+        self.assertEqual(bitcoin.AUTHOR_URL, 'https://github.com/alexzz73')
+        self.assertEqual(bitcoin.REPOSITORY, bitcoin.AUTHOR_URL + '/bitcoin-desktop-widget')
+
+
+class MenuTests(unittest.TestCase):
+    def setUp(self):
+        from unittest.mock import Mock
+        self.widget = Mock()
+
+    def test_header_menu_position(self):
+        self.widget.menu_button.winfo_rootx.return_value = 120
+        self.widget.menu_button.winfo_rooty.return_value = 40
+        self.widget.menu_button.winfo_height.return_value = 20
+        bitcoin.BitcoinWidget.open_menu(self.widget)
+        self.widget.popup_menu.assert_called_once_with(120, 60)
+
+    def test_context_menu_position(self):
+        from types import SimpleNamespace
+        event = SimpleNamespace(x_root=-100, y_root=200)
+        bitcoin.BitcoinWidget.show_menu(self.widget, event)
+        self.widget.popup_menu.assert_called_once_with(-100, 200)
+
+    def test_popup_releases_grab(self):
+        self.widget.menu.tk_popup.side_effect = RuntimeError('popup error')
+        with self.assertRaises(RuntimeError):
+            bitcoin.BitcoinWidget.popup_menu(self.widget, 10, 20)
+        self.widget.menu.grab_release.assert_called_once()
+
+    def test_button_does_not_drag(self):
+        from types import SimpleNamespace
+        self.widget.drag_widgets = ()
+        event = SimpleNamespace(widget=self.widget.menu_button)
+        for handler in (bitcoin.BitcoinWidget.start_move,
+                        bitcoin.BitcoinWidget.move,
+                        bitcoin.BitcoinWidget.finish_move):
+            handler(self.widget, event)
+        self.widget.pointer.assert_not_called()
+        self.widget.place_window.assert_not_called()
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

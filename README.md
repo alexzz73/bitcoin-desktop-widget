@@ -30,11 +30,11 @@ No `pip install` command is required. Only `bitcoin.pyw` is needed to run the wi
 
 - **Show chart / Hide chart** toggles the price history. The widget always starts with the chart collapsed.
 
-- Left-click and drag the widget to move it on the primary display.
-- Right-click the widget to open its context menu.
+- Left-click and drag the widget to move it across Windows monitors, including displays left of or above the primary monitor. The saved position is moved into the nearest available monitor work area when needed.
+- Click **Menu** in the header or right-click the widget to open the same context menu.
 - **Always on top** toggles whether the widget stays above other windows.
 - **Connection details** displays the latest connection error, if any.
-- **GitHub** opens the project repository; **About** displays version, author and license.
+- **Author's GitHub** opens the author's profile; **Project on GitHub** opens the repository. **About** includes both clickable links, version and license.
 - Click the close icon or select **Exit** to close the widget.
 
 ## Features
@@ -72,7 +72,7 @@ Or run the test script directly:
 python .\tests\test_market.py
 ```
 
-Tests use mocked API responses. Warning messages during simulated connection failures are expected. Tests do not verify live API connectivity or the Windows GUI.
+Tests use mocked API responses. Warning messages during simulated connection failures are expected. Tests also cover signed monitor coordinates and window-position routing. Tests do not verify live API connectivity or native Windows GUI behavior.
 
 ## Data and privacy
 
