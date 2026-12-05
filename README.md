@@ -2,6 +2,10 @@
 
 A lightweight Windows desktop widget that displays the Bitcoin price in US dollars (BTC/USD). Written in Python using Tkinter, with no external dependencies or API keys.
 
+## Download for Windows
+
+[Download BitcoinWidget.exe](https://github.com/alexzz73/bitcoin-desktop-widget/releases/latest/download/BitcoinWidget.exe) (available after the first EXE release is published). No Python installation is needed for the portable Windows x64 executable. Unsigned builds may trigger Windows SmartScreen.
+
 ## Quick start
 
 1. Install [Python 3.10 or newer](https://www.python.org/downloads/windows/) with Tcl/Tk support. Select **Add Python to PATH** during installation if available.
@@ -24,42 +28,31 @@ No `pip install` command is required. Only `bitcoin.pyw` is needed to run the wi
 
 ## Controls
 
+- **Show chart / Hide chart** toggles the price history. The widget always starts with the chart collapsed.
+
 - Left-click and drag the widget to move it on the primary display.
 - Right-click the widget to open its context menu.
 - **Always on top** toggles whether the widget stays above other windows.
 - **Connection details** displays the latest connection error, if any.
-- Click **Show chart** or **Hide chart** to expand or collapse the graph. Select a period and hover over the plot to inspect a price and local time.
+- **GitHub** opens the project repository; **About** displays version, author and license.
 - Click the close icon or select **Exit** to close the widget.
 
 ## Features
 
+- Expandable history chart with 1m, 1h, 1D, 1W, 1M and 1Y ranges.
+- Minute chart collects local price samples every five seconds while selected.
+- Hover over the chart to inspect prices and timestamps.
+
 - BTC/USD price from Coinbase, with Kraken as a fallback.
-- Automatic updates every 30 seconds (5 seconds with the minute chart visible), after each completed request.
+- Automatic updates 30 seconds after each completed request.
 - Price change in green or red: rolling 24 hours on Coinbase, or since midnight UTC on Kraken.
 - Last successful update time and data source.
 - Stale-price warning when both APIs are unavailable.
 - Background network requests keep the interface responsive.
 
-## Chart
-
-The chart is hidden by default. Quotes continue updating when it is hidden; no new history requests are started until it is opened again. An already-running request may finish. The last quote is appended to matching-source history without another API call. History is cached in memory for the current session.
-
-| Range | History resolution | Refresh interval |
-| --- | --- | --- |
-| 1m | Local quote samples, 5 seconds while visible | No history request |
-| 1h | 1 minute | 2 minutes |
-| 1D | 5 minutes | 5 minutes |
-| 1W | 1 hour | 15 minutes |
-| 1M | 6 hours (Kraken: 4 hours) | 1 hour |
-| 1Y | 1 day | 4 hours |
-
-The minute chart fills gradually from actual samples; no fabricated historical ticks. Month and year represent rolling 30- and 365-day windows. Coinbase year history uses two requests. Candle closes are plotted at the end of their intervals (the current incomplete candle at request time). History may have gaps. The displayed source is labeled separately for the chart.
-
-Requests are serialized, spaced at least two seconds apart per host, and backed off after failures. HTTP 429 and server errors trigger a provider cooldown, respecting Retry-After when supplied. This reduces load but does not guarantee unrestricted API access.
-
 ## Settings
 
-The widget creates `settings.json` in the same folder as `bitcoin.pyw` when closed normally. It saves the window position, always-on-top preference, chart visibility and selected range. No settings are written to the user's home directory or registry. Delete `settings.json` while the widget is closed to reset its preferences. The folder must be writable to save settings. This file is excluded from Git.
+The widget creates `settings.json` beside `bitcoin.pyw` or `BitcoinWidget.exe` when closed normally. It saves the window position, selected period and always-on-top preference. No settings are written to the user's home directory or registry. Delete `settings.json` while the widget is closed to reset its preferences. The folder must be writable to save settings. This file is excluded from Git.
 
 ## Start automatically with Windows (optional)
 
@@ -84,6 +77,10 @@ Tests use mocked API responses. Warning messages during simulated connection fai
 ## Data and privacy
 
 The widget requests public market data directly from Coinbase Exchange and Kraken. It does not require account credentials or execute trades. Prices may be delayed or unavailable. Review the providers' market-data terms before redistribution or commercial use.
+
+## Author
+
+[alexzz73](https://github.com/alexzz73) · [Project repository](https://github.com/alexzz73/bitcoin-desktop-widget)
 
 ## License
 
