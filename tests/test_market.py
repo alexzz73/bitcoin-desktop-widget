@@ -25,7 +25,7 @@ class MarketTests(unittest.TestCase):
         self.assertEqual(kraken().period, 'UTC day')
 
     def test_invalid_prices(self):
-        for value in ('nan', 'inf', '0', '-1'):
+        for value in ('nan', 'inf', '0', '-1', True, None):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 make_quote(value, 100, 'test', '24h')
 
@@ -39,3 +39,13 @@ class MarketTests(unittest.TestCase):
     def test_both_fail(self, mock_kraken, mock_coinbase):
         with self.assertRaises(RuntimeError):
             get_quote()
+
+    def test_settings_location(self):
+        self.assertEqual(
+            bitcoin.CONFIG,
+            Path(bitcoin.__file__).resolve().parent / 'settings.json',
+        )
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

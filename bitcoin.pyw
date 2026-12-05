@@ -3,8 +3,10 @@ import json
 import logging
 import math
 import tkinter as tk
+from tkinter import messagebox
 from dataclasses import dataclass
 from datetime import datetime
+from http.client import HTTPException
 from pathlib import Path
 from queue import Empty, Queue
 from threading import Thread
@@ -28,7 +30,10 @@ def fetch_json(url: str) -> dict:
         'Accept': 'application/json',
     })
     with urlopen(request, timeout=8) as response:
-        data = json.loads(response.read(65537))
+        payload = response.read(65537)
+    if len(payload) > 65536:
+        raise ValueError('Response too large')
+    data = json.loads(payload)
     if not isinstance(data, dict):
         raise ValueError('Invalid response')
     return data
@@ -36,6 +41,10 @@ def fetch_json(url: str) -> dict:
 
 def make_quote(last: object, opening: object, source: str,
                period: str) -> Quote:
+    if not isinstance(last, (str, int, float)) or isinstance(last, bool):
+        raise ValueError('Invalid price')
+    if not isinstance(opening, (str, int, float)) or isinstance(opening, bool):
+        raise ValueError('Invalid opening price')
     price, base = float(last), float(opening)
     if not all(math.isfinite(v) and v > 0 for v in (price, base)):
         raise ValueError('Invalid price')
@@ -64,7 +73,7 @@ def get_quote() -> Quote:
         try:
             return provider()
         except (OSError, ValueError, TypeError, KeyError, IndexError,
-                StopIteration, AttributeError, OverflowError) as error:
+                StopIteration, AttributeError, OverflowError, HTTPException) as error:
             logging.warning('%s: %s', name, error)
             errors.append(f'{name}: {error}')
     raise RuntimeError(' | '.join(errors))
@@ -74,7 +83,7 @@ BG = '#141820'
 MUTED = '#a0a6b0'
 RED = '#f87171'
 GREEN = '#4ade80'
-CONFIG = Path.home() / '.bitcoin-desktop-widget.json'
+CONFIG = Path(__file__).resolve().parent / 'settings.json'
 INTERVAL = 30_000
 
 
@@ -129,11 +138,15 @@ class BitcoinWidget(tk.Tk):
         try:
             data = json.loads(CONFIG.read_text(encoding='utf-8'))
             x, y = int(data['x']), int(data['y'])
-            if 0 <= x < self.winfo_screenwidth() - 40 and 0 <= y < self.winfo_screenheight() - 40:
-                self.geometry(f'+{max(0, x)}+{max(0, y)}')
+            if (0 <= x <= max(0, self.winfo_screenwidth() - 310)
+                    and 0 <= y <= max(0, self.winfo_screenheight() - 165)):
+                self.geometry(f'+{x}+{y}')
             self.attributes('-topmost', data.get('topmost') is not False)
-        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        except FileNotFoundError:
             pass
+        except (OSError, ValueError, TypeError, KeyError, AttributeError,
+                OverflowError) as error:
+            logging.warning('Cannot load settings: %s', error)
 
     def close(self) -> None:
         try:
@@ -149,7 +162,9 @@ class BitcoinWidget(tk.Tk):
     def move(self, event: tk.Event) -> None:
         x = event.x_root - self.offset[0]
         y = event.y_root - self.offset[1]
-        self.geometry(f'+{max(0, x)}+{max(0, y)}')
+        x = min(max(0, x), max(0, self.winfo_screenwidth() - 310))
+        y = min(max(0, y), max(0, self.winfo_screenheight() - 165))
+        self.geometry(f'+{x}+{y}')
 
     def toggle_topmost(self) -> None:
         self.attributes('-topmost', self.topmost.get())
@@ -161,7 +176,6 @@ class BitcoinWidget(tk.Tk):
             self.menu.grab_release()
 
     def details(self) -> None:
-        from tkinter import messagebox
         messagebox.showinfo('Connection details', self.error or 'No connection errors.', parent=self)
 
     def worker(self) -> None:
@@ -194,4 +208,5 @@ class BitcoinWidget(tk.Tk):
 
 
 if __name__ == '__main__':
+    logging.basicConfig(level=logging.WARNING)
     BitcoinWidget().mainloop()
